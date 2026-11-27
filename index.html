@@ -1919,4 +1919,125 @@ rep('/* ---- stage control ---- */',bloodTex.toString()+'\n'+protoGrab.toString(
 cut("const pr=protoeater();pr.position.set(0,-3,-14);","else{msg('Too early!');cd=3}","sis.userData.mv=0;protoGrab(sis,function(){say([\"(The Protoeater drags Sister Longlegs into the wall...)\"],function(){S.prog=3;go(5)})})}");
 ta.value=s;
 })();
+</script><script>
+(function(){
+var ta=document.getElementById('ch2src');if(!ta)return;var s=ta.value;
+function rep(a,b){if(s.indexOf(a)<0){console.warn('ch2 patch4 missed: '+a.slice(0,60));return}s=s.replace(a,function(){return b})}
+function cut(a,b,r){var i=s.indexOf(a),j=i<0?-1:s.indexOf(b,i+1);if(i<0||j<0){console.warn('ch2 cut4 missed: '+a.slice(0,40));return}s=s.slice(0,i)+r+s.slice(j)}
+
+/* blood texture: blobs + droplets (+ drips for walls) */
+function bloodTex(n,drip){var k=document.createElement('canvas');k.width=k.height=256;var g=k.getContext('2d'),i,a,d;
+ for(i=0;i<(n||14);i++){var x=128+(rn()-.5)*110,y=128+(rn()-.5)*110,r=16+rn()*40,q=g.createRadialGradient(x,y,2,x,y,r);q.addColorStop(0,'rgba(135,0,8,.96)');q.addColorStop(.75,'rgba(95,0,5,.92)');q.addColorStop(1,'rgba(70,0,3,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,6.3);g.fill()}
+ for(i=0;i<40;i++){a=rn()*6.283;d=70+rn()*55;g.fillStyle='rgba(115,0,6,.9)';g.beginPath();g.arc(128+Math.cos(a)*d,128+Math.sin(a)*d,1.5+rn()*5,0,6.3);g.fill()}
+ if(drip){g.lineCap='round';for(i=0;i<9;i++){var xx=40+rn()*176,len=40+rn()*90,w=4+rn()*6,ye=Math.min(250,110+len);g.strokeStyle='rgba(110,0,6,.92)';g.lineWidth=w;g.beginPath();g.moveTo(xx,110+rn()*30);g.lineTo(xx,ye);g.stroke();g.fillStyle='rgba(125,0,8,.95)';g.beginPath();g.arc(xx,ye,w*.8,0,6.3);g.fill()}}
+ var t=new T.CanvasTexture(k);t.encoding=T.sRGBEncoding;return t}
+
+/* the long steel arm that comes out of the wall and ends at the Protoeater's wrist */
+function protoArm(B){var grp=new T.Group();G.add(grp);
+ var m=new T.MeshStandardMaterial({color:0x6a6f7a,metalness:.9,roughness:.35}),d=new T.MeshStandardMaterial({color:0x2a2d33,metalness:.8,roughness:.5}),n=26,sg=[],jt=[],up=new T.Vector3(0,1,0),i;
+ for(i=0;i<n;i++){var a=new T.Mesh(new T.CylinderGeometry(.3,.3,1,12),m);a.castShadow=true;grp.add(a);sg.push(a);var j=new T.Mesh(new T.SphereGeometry(.38,12,8),d);j.castShadow=true;grp.add(j);jt.push(j)}
+ return{grp:grp,update:function(W){var prev=B.clone(),k,C=new T.Vector3((B.x+W.x)/2,Math.max(B.y,W.y)+.3,(B.z+W.z)/2);
+  for(k=0;k<n;k++){var q=(k+1)/n,u=1-q,p=new T.Vector3(u*u*B.x+2*u*q*C.x+q*q*W.x,u*u*B.y+2*u*q*C.y+q*q*W.y,u*u*B.z+2*u*q*C.z+q*q*W.z),dv=p.clone().sub(prev),l=dv.length()||.001;
+   sg[k].position.copy(prev).add(p).multiplyScalar(.5);sg[k].scale.set(1,l,1);sg[k].quaternion.setFromUnitVectors(up,dv.multiplyScalar(1/l));jt[k].position.copy(p);prev=p}}}}
+
+/* which glove is on your RIGHT arm (green or purple) */
+function RH(){var r=S.rh=='p'?'p':'g',o=r=='g'?'p':'g';return S[r]?r:(S[o]?o:r)}
+
+/* right-hand swap animation: the glove drops away, flips, the other glove swings up */
+function swapHand(to,cb){if(S.swb||busy||menu||P.fz)return;var c0=RH();if(!to)to=c0=='g'?'p':'g';
+ if(!S[to]){msg(to=='p'?'You do not have the PURPLE hand yet.':'That hand is gone...');return}
+ if(to==c0){cb&&cb();return}
+ S.swb=1;var tk=S.swt=(S.swt||0)+1,t=0,sw=0,l0=performance.now();bp(300,.12,'square',.08,160);
+ (function f(){if(S.swt!==tk)return;var n=performance.now(),dt=Math.min(.05,(n-l0)/1000);l0=n;t+=dt/.5;var e;
+  if(t<.5)e=t*2;else{if(!sw){sw=1;S.rh=to;bp(900,.1,'triangle',.12,1500);bp(1400,.08,'square',.05)}e=Math.max(0,(1-t)*2)}
+  S.sw=e*e*(3-2*e);
+  if(t>=1){S.sw=0;S.swb=0;msg('Right hand: '+(to=='p'?'PURPLE':'GREEN'));cb&&cb();return}
+  requestAnimationFrame(f)})()}
+
+/* The Protoeater's giant steel HAND bursts out of the wall, reaches across the room, grabs Sister and drags her into the hole */
+function protoGrab(sis,done){
+ var hx=-6,HY=2.4,WZ=-29.78,t=0,ph=0,i,pools=[],bt=0,sp1=0,run=0,r3=0,tmp=new T.Vector3(),
+  sx=sis.position.x,sz=sis.position.z,sy=sis.position.y,
+  dir=new T.Vector3(sx-hx,0,sz-WZ),yaw,
+  PH=3.7,/* height of the palm */
+  P0=new T.Vector3(hx,PH,-32.2),/* start: hidden inside the wall */
+  P1,P2=new T.Vector3(hx,PH,-37);/* end: deep inside the wall */
+ dir.normalize();yaw=Math.atan2(dir.x,dir.z);
+ P1=new T.Vector3(sx,PH,sz).addScaledVector(dir,.2);
+ var reach=P1.distanceTo(P0)||1,back=P1.distanceTo(P2)||1,
+  look=Math.atan2(P.x-(hx+sx)/2,P.z-(WZ+sz)/2),ox=0,
+  bas=new T.Matrix4(),bx_=new T.Vector3(dir.z,0,-dir.x);
+ P.fz=1;
+ /* the broken hole in the far wall */
+ var hole=new T.Group();G.add(hole);
+ var dk=new T.Mesh(new T.CircleGeometry(1.7,36),new T.MeshBasicMaterial({color:0x000000}));dk.scale.set(1.2,1.4,1);dk.position.set(hx,HY,WZ);hole.add(dk);
+ var rm=new T.MeshStandardMaterial({color:0x7a7a84,roughness:.95});
+ for(i=0;i<26;i++){var a=i/26*6.283,rx=2.0+rn()*.45,ry=2.35+rn()*.5,py=HY+Math.sin(a)*ry;if(py<.2)continue;
+  var c=new T.Mesh(new T.BoxGeometry(.3+rn()*.45,.3+rn()*.45,.3),rm);c.position.set(hx+Math.cos(a)*rx,py,WZ+.05);c.rotation.set(rn(),rn(),rn()*3);c.castShadow=true;hole.add(c)}
+ var db=[];
+ for(i=0;i<14;i++){var m=new T.Mesh(new T.BoxGeometry(.2+rn()*.3,.2+rn()*.3,.2+rn()*.3),rm);m.position.set(hx+(rn()-.5)*3.2,HY+(rn()-.5)*3,WZ+.3);m.castShadow=true;G.add(m);db.push({m:m,v:new T.Vector3((rn()-.5)*4,1+rn()*4,2+rn()*5),r:(rn()-.5)*9,l:0})}
+ /* blood */
+ var bf=bloodTex(16),bw=bloodTex(10,1);
+ function dec(tx,w,x,y,z,rx2,rz){var m2=new T.Mesh(new T.PlaneGeometry(w,w),new T.MeshStandardMaterial({map:tx,transparent:true,depthWrite:false,roughness:.2,emissive:0x1a0000,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m2.position.set(x,y,z);m2.rotation.set(rx2||0,0,rz||0);m2.receiveShadow=true;G.add(m2);return m2}
+ function pool(x,z,w){var m3=dec(bf,w,x,.025,z,-PI/2,rn()*6.283);m3.scale.setScalar(.15);pools.push(m3);return m3}
+ /* the hand: fingers point along "dir", the palm (with its mouth) faces DOWN, so the fingers curl down around Sister */
+ var pv=new T.Group(),pr=protoeater();G.add(pv);pv.add(pr);pr.userData.gr=0;
+ bas.makeBasis(bx_,dir,new T.Vector3(0,-1,0));pv.quaternion.setFromRotationMatrix(bas);pv.visible=false;
+ var arm=protoArm(new T.Vector3(hx,PH,-37.5));arm.grp.visible=false;
+ function place(p){pv.position.set(p.x-dir.x*1.1,p.y,p.z-dir.z*1.1);arm.update(tmp.set(p.x-dir.x*2,p.y,p.z-dir.z*2))}
+ /* Sister hangs from the hand, leaning back, face toward you */
+ var f0=Math.atan2(dir.x,dir.z);
+ function hang(p,th){sis.rotation.order='YXZ';sis.rotation.y=f0;sis.rotation.x=th;
+  var H=2.9;sis.position.set(p.x-dir.x*(H*Math.sin(th))-dir.x*.2,p.y-.8-H*Math.cos(th),p.z-dir.z*(H*Math.sin(th))-dir.z*.2)}
+ bp(55,1.4,'sawtooth',.5,20);bp(250,.4,'square',.3,50);sh=2.2;
+ U.push(function(dt){t+=dt;
+  if(ph<4){var da=Math.atan2(Math.sin(look-P.yaw),Math.cos(look-P.yaw));P.yaw+=da*Math.min(1,dt*3);P.pit+=(.05-P.pit)*Math.min(1,dt*3)}
+  db.forEach(function(d){if(d.l)return;d.v.y-=18*dt;d.m.position.addScaledVector(d.v,dt);d.m.rotation.x+=d.r*dt;d.m.rotation.z+=d.r*dt;if(d.m.position.y<.18){d.m.position.y=.18;d.l=1}});
+  pools.forEach(function(m4){var g=m4.scale.x;if(g<1)m4.scale.setScalar(Math.min(1,g+dt*.5))});
+  /* 0: the wall cracks open */
+  if(ph==0){sh=Math.max(0,2.2-t*1.8);
+   if(t>1.3){ph=1;t=0;pv.visible=true;arm.grp.visible=true;sis.userData.mv=0;sis.rotation.y=f0;bp(1700,.8,'sawtooth',.2,500);bp(90,.6,'sawtooth',.35,30);place(P0)}return}
+  /* 1: the arm shoots out across the room */
+  if(ph==1){run+=18*dt;var k=Math.min(1,run/reach);place(tmp2(P0,P1,k));sh=.35;if(k>=1){ph=2;t=0;sh=1.2}return}
+  /* 2: the fingers close around Sister */
+  if(ph==2){var k2=Math.min(1,t/.3);pr.userData.gr=k2;place(P1);
+   if(t>.3){ph=3;t=0;pr.userData.gr=1;sis.userData.flail=1;bp(1900,1.4,'sawtooth',.28,250);bp(70,.8,'sawtooth',.4,25);pool(sx,sz,3.2);sh=1}return}
+  /* 3: it drags her back into the hole */
+  if(ph==3){r3+=(4+t*8)*dt;var k3=Math.min(1,r3/back),q=tmp2(P1,P2,k3);place(q);
+   var tl=Math.min(1,t/.5),e=tl*tl*(3-2*tl);hang(q,-1.2*e);
+   var Z=sis.position.z;
+   bt-=dt;if(bt<=0&&Z>-29.4){bt=.3;dec(bf,1.3+rn(),sis.position.x+(rn()-.5)*.8,.024,Z+(rn()-.5)*.8,-PI/2,rn()*6.283)}
+   if(!sp1&&q.z<-28.6){sp1=1;dec(bw,4.2,hx-1.2,3.2,-29.76);dec(bw,3.6,hx+1.8,1.8,-29.76,0,.2);dec(bw,3,hx,.9,-29.76,0,-.15);
+    pool(hx,-28.2,3.8);pool(hx+1.8,-28.9,2.4);pool(hx-1.6,-27.6,2.8);bp(400,.3,'square',.2,80);sh=1.2}
+   if(Z<-31&&sis.visible){sis.visible=false;bp(60,1,'sine',.4,25)}
+   if(k3>=1){ph=4;t=0;pv.visible=false;arm.grp.visible=false;sis.visible=false;sh=0;P.fz=0}return}
+  /* 4: silence, then continue */
+  if(t>2){done();return 1}});
+ var tv=new T.Vector3();function tmp2(a,b,k){return tv.copy(a).lerp(b,k)}}
+
+/* ---------- apply to Chapter 2 ---------- */
+var BLOCK=[bloodTex,protoArm,RH,swapHand,protoGrab].map(function(f){return f.toString()}).join('\n');
+rep('/* ---- stage control ---- */',BLOCK+'\n/* ---- stage control ---- */');
+/* fingers curl shut when the hand grabs */
+rep('var c=-(.2+Math.sin(t*1.6+i)*.28);','var c=-(.2+Math.sin(t*1.6+i)*.28)*(1-(o.userData.gr||0)*.85)-(o.userData.gr||0)*1.1;');
+/* grinder lever: the Protoeater hand takes over (instead of rising out of the floor) */
+cut("const pr=protoeater();pr.position.set(0,-3,-14);","else{msg('Too early!');cd=3}","sis.userData.mv=0;protoGrab(sis,function(){say([\"(A giant metal hand grabs Sister Longlegs and drags her into the wall...)\"],function(){S.prog=3;go(5)})})}");
+
+/* ---------- right hand: green <-> purple swap ---------- */
+rep("onkeydown=e=>{K[e.code]=1;if(e.code=='KeyE')use()};","onkeydown=e=>{K[e.code]=1;if(e.code=='KeyE')use();if(e.code=='KeyR'&&!menu&&!P.fz&&!busy)swapHand()};");
+rep('<button class=tb id=bf style="bottom:30px">HAND</button>','<button class=tb id=bf style="bottom:30px">HAND</button><button class=tb id=bw style="bottom:190px">SWAP</button>');
+rep("[['bu',use],['bf',function(){fire()}]]","[['bu',use],['bf',function(){fire()}],['bw',function(){if(!menu&&!P.fz&&!busy)swapHand()}]]");
+rep('Click = fire Grab Pack hand (aim at glowing things)','Click = fire Grab Pack hand (aim at glowing things) &bull; R = swap right hand');
+/* purple glove sits on the right arm in the same spot as green; only one right glove is shown, and it moves during a swap */
+rep("hv.p.position.set(0,-.36,-.5);","hv.p.position.set(.3,-.3,-.55);");
+rep("by=k=='p'?-.36:-.3;h.visible=!!(!menu&&G&&S[k]&&!busy);kick[k]=Math.max(0,kick[k]-.07);h.position.z=-.55-kick[k]*.3;h.position.y=by+Math.sin(t*1.6+n++)*.006+kick[k]*.04}",
+ "by=-.3,sw=k=='b'?0:(S.sw||0);h.visible=!!(!menu&&G&&S[k]&&!busy&&(k=='b'||k==RH()));kick[k]=Math.max(0,kick[k]-.07);h.position.z=-.55-kick[k]*.3+sw*.12;h.position.y=by+Math.sin(t*1.6+n++)*.006+kick[k]*.04-sw*.55;h.rotation.x=.15+sw*.9;h.rotation.z=sw*.7}");
+/* shooting uses the right glove you picked; if the target needs the other glove, it swaps first */
+rep("const h=a.n=='a'?(S.p?'p':S.g?'g':'b'):a.n;if(!S[h])","const h=a.n=='a'?RH():a.n;if(!S[h])");
+rep("var _f=fire;fire=function(){if(!menu&&!P.fz&&!busy){var a=aim('g',24);if(a){var h=a.n=='a'?(S.p?'p':S.g?'g':'b'):a.n;if(S[h])kick[h]=1}}_f()};",
+ "var _f=fire;fire=function(){if(!menu&&!P.fz&&!busy){if(S.swb)return;var a=aim('g',24);if(a){var h=a.n=='a'?RH():a.n;if((h=='g'||h=='p')&&S[h]&&h!=RH()){swapHand(h,function(){fire()});return}if(S[h])kick[h]=1}}_f()};");
+rep("msg('You got the PURPLE hand (electric)!');","msg('You got the PURPLE hand! Press R (or SWAP) to change your right hand.');");
+rep("function rset(){WS=1;mmHide();","function rset(){S.swt=(S.swt||0)+1;S.swb=0;S.sw=0;WS=1;mmHide();");
+ta.value=s;
+})();
 </script></body></html>
