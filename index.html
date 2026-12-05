@@ -2497,7 +2497,7 @@ c3.onclick=function(){var sel=c2.parentNode.parentNode;sel.style.display='none';
 function CH3(){
 var $3=function(i){return document.getElementById(i)},limb=LIB.limb;
 var TG=[],FB=0;
-/* ================= HANDS: green / purple / fire ================= */
+/* ================= HANDS: green / purple / fire and scubaa ================= */
 RH=function(){var r=S.rh;if(!(r&&S[r]&&'gpf'.indexOf(r)>=0))r=S.g?'g':S.p?'p':'f';return r};
 swapHand=function(to,cb){if(S.swb||busy||menu||P.fz)return;var c0=RH(),own=['g','p','f'].filter(function(k){return S[k]});
  if(!to){to=own[(own.indexOf(c0)+1)%own.length]}
